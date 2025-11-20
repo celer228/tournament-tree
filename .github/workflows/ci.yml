@@ -1,0 +1,52 @@
+name: Build and Run
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential
+
+      - name: Build (Makefile)
+        run: |
+          make clean || true
+          make -j
+
+      - name: Run main (if exists)
+        run: |
+          if [ -x ./main ]; then
+            echo "=== Running main ==="
+            ./main
+          else
+            echo "=== main executable not found ==="
+          fi
+
+      - name: Run experiment (if exists)
+        # experiment может генерировать большой файл/занимать время, поэтому не прерываем workflow при не-0 коде
+        run: |
+          if [ -x ./experiment ]; then
+            echo "=== Running experiment ==="
+            ./experiment || echo "experiment finished with non-zero exit code"
+          else
+            echo "=== experiment executable not found ==="
+          fi
+
+      - name: Upload artifacts (results.csv, логи)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-artifacts
+          path: |
+            results.csv
+            *.log
+            # добавьте сюда другие файлы, которые хотите сохранить
